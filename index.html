@@ -852,7 +852,7 @@
 
         /* ★ 修复：水平内边距与 .detail-page 的 2vw 对齐，避免 detail4 内容比前三个二级页更宽 */
         #detail4{--animation-gap:clamp(10px,1.4vw,18px);padding:var(--animation-gap) 2vw calc(80px + var(--animation-gap));background:var(--bg);overflow-x:hidden;overflow-y:auto;}
-        .animation-video-layout{width:100%;height:calc(100vh - 80px - (var(--animation-gap) * 2));height:calc(100svh - 80px - (var(--animation-gap) * 2));min-height:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;justify-items:stretch;gap:var(--animation-gap);}
+        .animation-video-layout{width:100%;height:calc(100vh - 80px - (var(--animation-gap) * 2));height:calc(100svh - 80px - (var(--animation-gap) * 2));min-height:0;margin:var(--animation-gap) 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;justify-items:stretch;gap:var(--animation-gap);}
         .animation-video-card{--video-ratio:16/9;position:relative;width:100%;height:100%;min-height:0;border:none;border-radius:18px;background:transparent;overflow:hidden;cursor:var(--cur-link),pointer;padding:0;color:#fff;box-shadow:0 18px 44px rgba(0,0,0,0.28);transition:filter 0.3s ease,transform 0.3s ease,box-shadow 0.3s ease;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
         /* ★ 去掉悬停变亮（brightness 会让画面发灰、也加重低码率片的涂抹感），只保留上浮 + 阴影作为反馈 */
         .animation-video-card:hover{transform:translateY(-4px);box-shadow:0 24px 58px rgba(0,0,0,0.38);}
@@ -1690,8 +1690,10 @@
                 ]
             };
             /* ★ 换成又拍高清源（淘宝视频云会把上传的片重编码成 720p 低码率，画质损失严重）
-               顺序对应三张网格卡：竖屏 / 横屏1080p / 横屏720p
+               heroAnimationVideo 是详情页顶部的通屏头条（新加入 16498664，object-fit:contain 原尺寸展示）；
+               下面 animationVideos 是三张网格卡：竖屏 / 横屏1080p / 横屏720p
                1242x2688 7.33s 14.5MB · 1920x1080 3.03s 6.1MB · 1280x720 3.03s 5.7MB */
+            const heroAnimationVideo = "https://uvd.yupoo.com/zcx-rs/16498664.mp4";
             const animationVideos = ["https://uvd.yupoo.com/zcx-rs/16707976.mp4","https://uvd.yupoo.com/zcx-rs/16744785.mp4","https://uvd.yupoo.com/zcx-rs/16759110.mp4"];
             const wideAnimationVideos = ["https://uvd.yupoo.com/zcx-rs/16244030.mp4","https://uvd.yupoo.com/zcx-rs/12421421.mp4"];
 
@@ -2248,6 +2250,7 @@
                 if (!isMobile()) {
                     page3Videos.forEach(v => { const src = v.currentSrc || v.src; if (src) preloadVideo(src, true); });
                     /* 进站 warmup 不拉 detail4 的 30MB，只取 metadata */
+                    preloadVideo(heroAnimationVideo);
                     animationVideos.forEach(src => preloadVideo(src));
                     wideAnimationVideos.forEach(src => preloadVideo(src));
                     /* 桌面：图片预热不在这一刻动手，等用户开始翻页 —— 见下面 */
@@ -2294,6 +2297,7 @@
                 preloadImagesSequential(detailImageSources(id), true);
                 /* 用户真的点开了动画制作页，这时候才整段预载，保证点开即播 */
                 if (id === "detail4") {
+                    preloadVideo(heroAnimationVideo, true);
                     animationVideos.forEach(src => preloadVideo(src, true));
                     wideAnimationVideos.forEach(src => preloadVideo(src, true));
                 }
@@ -2758,7 +2762,8 @@
                 /* detail3 顶部大图一定是首屏，index 0 = eager；下面两张接着排 */
                 if (id === "detail3") { content.innerHTML = `<div class="ai-layout"><div class="ai-top-container">${imageTag(aiImages.top, "AI作品", 0)}</div><div class="ai-bottom-row">${aiImages.bottom.map((src, i) => `<div class="ai-bottom-box">${imageTag(src, `AI案例${i + 1}`, i + 1)}</div>`).join("")}</div><div class="ai-full-container">${imageTag(aiImages.full, "AI 通屏作品", aiImages.bottom.length + 1)}</div><div class="ai-process" aria-label="AI 创作流程"><div class="proc-track"><span class="proc-fill"></span></div><ol class="proc-steps">${aiProcessSteps.map((s, i) => `<li style="--i:${i}"><span class="proc-dot">0${i + 1}</span><b class="proc-name">${s[0]}</b><em class="proc-desc">${s[1]}</em></li>`).join("")}</ol></div><div class="ai-proc-row">${aiImages.proc.map((src, i) => `<div class="ai-proc-box">${imageTag(src, `AI 生成结果${i + 1}`, 99 + i)}<span class="proc-pct">0%</span><span class="ai-proc-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21M11 8v6M8 11h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></div>`).join("")}</div></div>`; bindProcReveal(content); }
                 if (id === "detail4") {
-                    content.innerHTML = `<div class="animation-video-layout">${animationVideos.map((src, i) => `<div class="animation-video-card" role="button" tabindex="-1" data-video-src="${escapeHtml(src)}" aria-label="查看动画视频 ${i + 1}"><video src="${escapeHtml(src)}" muted playsinline preload="metadata" data-cover-time="${VIDEO_COVER_TIME}"></video></div>`).join("")}</div>`
+                    content.innerHTML = `<div class="animation-wide-video"><div class="animation-video-card animation-video-card--wide" role="button" tabindex="-1" data-video-src="${escapeHtml(heroAnimationVideo)}" aria-label="查看动画视频 1"><video src="${escapeHtml(heroAnimationVideo)}" muted playsinline preload="metadata" data-cover-time="${VIDEO_COVER_TIME}"></video></div></div>`
+                        + `<div class="animation-video-layout">${animationVideos.map((src, i) => `<div class="animation-video-card" role="button" tabindex="-1" data-video-src="${escapeHtml(src)}" aria-label="查看动画视频 ${i + 1}"><video src="${escapeHtml(src)}" muted playsinline preload="metadata" data-cover-time="${VIDEO_COVER_TIME}"></video></div>`).join("")}</div>`
                         + wideAnimationVideos.map((src, i) => `<div class="animation-wide-video"><div class="animation-video-card animation-video-card--wide" role="button" tabindex="-1" data-video-src="${escapeHtml(src)}" aria-label="查看完整动画视频 ${i + 1}"><video src="${escapeHtml(src)}" muted playsinline preload="metadata" data-cover-time="${VIDEO_COVER_TIME}"></video></div></div>`).join("");
                     bindAnimationCards(content);
                 }
